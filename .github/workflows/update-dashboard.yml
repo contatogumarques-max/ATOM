@@ -1,0 +1,43 @@
+name: Atualizar Dashboard de Recrutamento
+
+on:
+  schedule:
+    # 07h00 horário de Brasília (BRT = UTC-3) = 10h00 UTC
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Motivo da execução manual'
+        required: false
+        default: 'Atualização manual'
+
+jobs:
+  update-dashboard:
+    name: Atualizar Dashboard no Notion
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Executar atualização do dashboard
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: |
+          cd $GITHUB_WORKSPACE
+          claude --print "/update-dashboard" 2>&1
+
+      - name: Log de resultado
+        if: always()
+        run: |
+          echo "Atualização concluída em: $(date '+%Y-%m-%d %H:%M:%S UTC')"
