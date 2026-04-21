@@ -1,0 +1,46 @@
+name: Resumo Diário do Slack
+
+on:
+  schedule:
+    # 08h00 horário de Brasília (BRT = UTC-3) = 11h00 UTC
+    # Roda 1h depois do dashboard do Notion (10h00 UTC)
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Motivo da execução manual'
+        required: false
+        default: 'Execução manual'
+
+jobs:
+  slack-summary:
+    name: Gerar e Enviar Resumo do Slack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependências
+        run: pip install slack_sdk anthropic
+
+      - name: Gerar e enviar resumo
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_SUMMARY_CHANNEL: ${{ secrets.SLACK_SUMMARY_CHANNEL }}
+          # Opcional: IDs dos canais a monitorar, separados por vírgula
+          # Se vazio, monitora todos os canais públicos
+          SLACK_CHANNELS: ${{ secrets.SLACK_CHANNELS }}
+        run: python scripts/slack_daily_summary.py
+
+      - name: Log de resultado
+        if: always()
+        run: |
+          echo "Resumo do Slack concluído em: $(date '+%Y-%m-%d %H:%M:%S UTC')"
