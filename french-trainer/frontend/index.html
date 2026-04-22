@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>French Trainer · ATOM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="header-brand">
+        <div class="flag-stack">
+          <div class="flag-bar blue"></div>
+          <div class="flag-bar white"></div>
+          <div class="flag-bar red"></div>
+        </div>
+        <div>
+          <h1>French Trainer</h1>
+          <span class="brand-sub">by ATOM</span>
+        </div>
+      </div>
+      <div class="header-controls">
+        <div class="control-group">
+          <label for="levelSelect">Nível</label>
+          <select id="levelSelect" onchange="onLevelChange(this.value)">
+            <option value="A1">A1 · Iniciante</option>
+            <option value="A2">A2 · Básico</option>
+            <option value="B1">B1 · Intermediário</option>
+            <option value="B2">B2 · Avançado</option>
+          </select>
+        </div>
+        <div class="session-pill">
+          Sessão <strong id="sessionCount">1</strong>
+        </div>
+      </div>
+    </div>
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="exercise" onclick="switchTab('exercise')">
+        📚 Exercício do Dia
+      </button>
+      <button class="tab-btn" data-tab="practice" onclick="switchTab('practice')">
+        🎙️ Praticar
+      </button>
+      <button class="tab-btn" data-tab="history" onclick="switchTab('history')">
+        📊 Histórico
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ── EXERCISE TAB ── -->
+    <section id="tab-exercise" class="tab-pane active">
+      <div id="exerciseLoading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Gerando seu exercício personalizado…</p>
+      </div>
+
+      <div id="exerciseContent" class="hidden"></div>
+
+      <div class="exercise-actions hidden" id="exerciseActions">
+        <button class="btn btn-outline" onclick="loadExercise(true)">🔄 Novo exercício</button>
+        <button class="btn btn-primary" onclick="goToPractice()">🎙️ Praticar agora →</button>
+      </div>
+    </section>
+
+    <!-- ── PRACTICE TAB ── -->
+    <section id="tab-practice" class="tab-pane hidden">
+      <div class="practice-context" id="practiceContext">
+        <div class="context-badge">📝 Contexto do exercício</div>
+        <p id="practicePromptText" class="muted">Carregue um exercício primeiro ou pratique livremente.</p>
+      </div>
+
+      <div class="record-area">
+        <div class="transcript-box" id="transcriptBox">
+          <p class="placeholder-text">Sua fala em francês aparecerá aqui…</p>
+        </div>
+
+        <div class="record-controls">
+          <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
+            <span class="record-icon-wrap">
+              <span class="record-dot"></span>
+            </span>
+            <span id="recordBtnLabel">Clique para falar em francês</span>
+          </button>
+          <p class="record-sub">
+            Reconhecimento em <strong>Francês (fr-FR)</strong> ·
+            <a href="#" onclick="showTextInput(); return false;">Prefere digitar?</a>
+          </p>
+        </div>
+
+        <div id="textInputArea" class="hidden">
+          <textarea
+            id="textInput"
+            placeholder="Digite sua resposta em francês aqui…"
+            rows="4"
+            oninput="onTextInput(this.value)"
+          ></textarea>
+          <a href="#" class="link-sm" onclick="hideTextInput(); return false;">← Voltar para voz</a>
+        </div>
+
+        <div class="analyze-bar">
+          <button class="btn btn-primary btn-lg" id="analyzeBtn" onclick="analyzeTranscription()" disabled>
+            ✨ Analisar minha resposta
+          </button>
+          <button class="btn btn-ghost btn-sm" id="clearBtn" onclick="clearTranscription()" style="display:none">
+            ✕ Limpar
+          </button>
+        </div>
+      </div>
+
+      <!-- FEEDBACK SECTION -->
+      <div id="feedbackSection" class="hidden">
+        <div class="feedback-header">
+          <h2>Análise da sua resposta</h2>
+          <button class="btn btn-ghost btn-sm" onclick="clearFeedback()">Nova tentativa</button>
+        </div>
+
+        <!-- Scores -->
+        <div class="scores-row">
+          <div class="score-card" id="cardGrammar">
+            <div class="ring-wrap">
+              <svg class="ring-svg" viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="40" />
+                <circle class="ring-fill" cx="50" cy="50" r="40" id="ringGrammar" />
+              </svg>
+              <span class="ring-number" id="numGrammar">—</span>
+            </div>
+            <p class="score-name">Gramática</p>
+            <p class="score-explain" id="explainGrammar"></p>
+          </div>
+
+          <div class="score-card" id="cardPronunciation">
+            <div class="ring-wrap">
+              <svg class="ring-svg" viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="40" />
+                <circle class="ring-fill" cx="50" cy="50" r="40" id="ringPronunciation" />
+              </svg>
+              <span class="ring-number" id="numPronunciation">—</span>
+            </div>
+            <p class="score-name">Pronúncia <span class="est-tag">estimada</span></p>
+            <p class="score-explain" id="explainPronunciation"></p>
+          </div>
+
+          <div class="score-card" id="cardComprehension">
+            <div class="ring-wrap">
+              <svg class="ring-svg" viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="40" />
+                <circle class="ring-fill" cx="50" cy="50" r="40" id="ringComprehension" />
+              </svg>
+              <span class="ring-number" id="numComprehension">—</span>
+            </div>
+            <p class="score-name">Compreensão</p>
+            <p class="score-explain" id="explainComprehension"></p>
+          </div>
+        </div>
+        <p class="est-note">* Pronúncia estimada com base na complexidade do texto e desafios típicos para falantes de português.</p>
+
+        <!-- Correction block -->
+        <div class="correction-block">
+          <h3>Correção linha a linha</h3>
+
+          <div class="correction-row">
+            <span class="corr-label original-label">Você disse</span>
+            <p class="corr-text" id="corrOriginal"></p>
+          </div>
+
+          <div class="correction-row">
+            <span class="corr-label marked-label">Com marcações</span>
+            <p class="corr-text marked-text" id="corrMarked"></p>
+          </div>
+
+          <div class="correction-row">
+            <span class="corr-label correct-label">Versão correta</span>
+            <p class="corr-text" id="corrFixed"></p>
+          </div>
+        </div>
+
+        <!-- Error list -->
+        <div class="errors-block" id="errorsBlock">
+          <h3>Erros detalhados</h3>
+          <div id="errorsList"></div>
+        </div>
+
+        <!-- Patterns & Tips -->
+        <div class="tips-block">
+          <div class="patterns-col" id="patternsCol">
+            <h3>💡 Padrões para lembrar</h3>
+            <ul id="patternsList"></ul>
+          </div>
+          <div class="encouragement-col">
+            <p class="encouragement-text" id="encouragementText"></p>
+            <div class="next-focus-box">
+              <span class="next-focus-label">Próximo foco</span>
+              <p id="nextFocusText"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── HISTORY TAB ── -->
+    <section id="tab-history" class="tab-pane hidden">
+      <div id="historyContent">
+        <div class="empty-state">
+          <p>🏁 Seu histórico de sessões aparecerá aqui.</p>
+          <p class="muted">Pratique e analise uma resposta para registrar sua primeira sessão.</p>
+        </div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="clearHistory()" style="margin-top:24px">
+        🗑️ Limpar histórico
+      </button>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
