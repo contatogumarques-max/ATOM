@@ -1,0 +1,43 @@
+name: Resumo Diário do Slack
+
+on:
+  schedule:
+    # 08h00 horário de Brasília (BRT = UTC-3) = 11h00 UTC
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Motivo da execução manual'
+        required: false
+        default: 'Execução manual'
+
+jobs:
+  slack-daily-summary:
+    name: Enviar Resumo Diário do Slack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Executar resumo diário do Slack
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_SLACK_TOKEN: ${{ secrets.SLACK_TOKEN }}
+        run: |
+          cd $GITHUB_WORKSPACE
+          claude --print "/slack-daily-summary" 2>&1
+
+      - name: Log de resultado
+        if: always()
+        run: |
+          echo "Resumo enviado em: $(date '+%Y-%m-%d %H:%M:%S UTC')"
