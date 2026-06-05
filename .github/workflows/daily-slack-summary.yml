@@ -1,0 +1,37 @@
+name: Resumo Diário do Slack
+
+on:
+  schedule:
+    # 09h00 horário de Brasília (BRT = UTC-3) = 12h00 UTC
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+    inputs:
+      date_override:
+        description: 'Data para resumo (YYYY-MM-DD) — deixe vazio para usar ontem'
+        required: false
+        default: ''
+
+jobs:
+  daily-summary:
+    name: Gerar e Enviar Resumo do Slack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependências
+        run: pip install slack_sdk anthropic
+
+      - name: Gerar e enviar resumo
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DATE_OVERRIDE: ${{ inputs.date_override }}
+        run: python scripts/daily_slack_summary.py
